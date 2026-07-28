@@ -43,4 +43,16 @@
     el.style.transitionDelay = Math.min(i, 4) * 70 + 'ms';
     observer.observe(el);
   });
+
+  // Safety net. If the observer never runs (background tab, odd browser), anything
+  // already sitting in the viewport gets shown anyway, so nothing is stuck invisible.
+  window.setTimeout(function () {
+    Array.prototype.forEach.call(reveals, function (el) {
+      if (el.classList.contains('is-in')) return;
+      if (el.getBoundingClientRect().top < window.innerHeight) {
+        el.classList.add('is-in');
+        observer.unobserve(el);
+      }
+    });
+  }, 1200);
 })();

@@ -460,7 +460,7 @@ h2.eyebrow { margin-bottom: 1.6rem; }
   text-transform: uppercase;
   color: var(--accent);
 }
-.quote .placeholder p { font: inherit; font-style: normal; color: inherit; max-width: none; }
+.facts dd .placeholder { margin-bottom: 0; }
 
 /* ---------- 7. Footer ---------- */
 .site-footer {
