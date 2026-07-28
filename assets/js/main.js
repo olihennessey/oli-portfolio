@@ -8,15 +8,40 @@
     year.textContent = String(new Date().getFullYear());
   }
 
-  // Hairline under the header once the page has scrolled.
+  // Reading progress bar. Purely decorative, so it is built here rather than
+  // sitting in every page's markup.
+  var bar = document.createElement('div');
+  bar.className = 'scroll-progress';
+  bar.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(bar);
+
+  // Hairline under the header once the page has scrolled, plus progress.
   var header = document.querySelector('.site-header');
-  if (header) {
-    var setHeaderState = function () {
+  var onScroll = function () {
+    if (header) {
       header.classList.toggle('is-scrolled', window.scrollY > 8);
-    };
-    setHeaderState();
-    window.addEventListener('scroll', setHeaderState, { passive: true });
-  }
+    }
+    var scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    var progress = scrollable > 0 ? window.scrollY / scrollable : 0;
+    bar.style.transform = 'scaleX(' + Math.min(1, Math.max(0, progress)) + ')';
+  };
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+
+  // Cursor-tracked spotlight on the landing page cards.
+  var cards = document.querySelectorAll('.card');
+  Array.prototype.forEach.call(cards, function (card) {
+    card.addEventListener('pointermove', function (event) {
+      var box = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (event.clientX - box.left) + 'px');
+      card.style.setProperty('--my', (event.clientY - box.top) + 'px');
+    });
+    card.addEventListener('pointerleave', function () {
+      card.style.removeProperty('--mx');
+      card.style.removeProperty('--my');
+    });
+  });
 
   // Reveal blocks as they come into view.
   var reveals = document.querySelectorAll('[data-reveal]');

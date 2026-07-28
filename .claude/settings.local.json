@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(git --no-pager diff --unified=1 -- index.html cyber.html)",
+      "PowerShell(git --no-pager diff --unified=1 -- cadets.html education.html assets/css/style.css)"
+    ]
+  }
+}

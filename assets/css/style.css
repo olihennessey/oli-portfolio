@@ -15,17 +15,21 @@
 
 /* ---------- 1. Tokens ---------- */
 :root {
-  /* Ink base, single warm accent */
-  --ink:        #0b0d12;
-  --ink-raised: #11141b;
-  --ink-high:   #171b24;
-  --line:       rgba(233, 231, 226, 0.11);
-  --line-strong:rgba(233, 231, 226, 0.22);
+  /* Ink base, single warm accent. --accent-rgb is the single source of truth
+     for every translucent amber in this file. */
+  --ink:        #12151e;
+  --ink-raised: #191d28;
+  --ink-high:   #212636;
+  --line:       rgba(244, 242, 238, 0.14);
+  --line-strong:rgba(244, 242, 238, 0.28);
 
-  --text:       #e9e7e2;
-  --muted:      #9ea6b3;
-  --accent:     #ffb03b;
-  --accent-dim: rgba(255, 176, 59, 0.14);
+  --text:       #f4f2ee;
+  --muted:      #aeb6c3;
+  --accent-rgb: 255, 192, 67;
+  --accent:     rgb(var(--accent-rgb));
+  --accent-lit: #ffe3ab;
+  --accent-deep:#ff9445;
+  --accent-dim: rgba(var(--accent-rgb),0.16);
 
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-body:    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -68,15 +72,52 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* A soft pool of light behind the top of every page. */
+/* Slow-drifting pools of warm light behind the top of every page. */
 body::before {
   content: "";
   position: fixed;
-  inset: -30vh 0 auto 0;
-  height: 80vh;
-  background: radial-gradient(60% 60% at 50% 40%, rgba(255, 176, 59, 0.09), transparent 70%);
+  inset: -25vh -20% auto -20%;
+  height: 115vh;
+  background:
+    radial-gradient(38% 46% at 24% 20%, rgba(var(--accent-rgb),0.26), transparent 62%),
+    radial-gradient(34% 40% at 76% 28%, rgba(255, 148, 69, 0.20), transparent 64%),
+    radial-gradient(44% 34% at 52% 4%, rgba(255, 227, 171, 0.14), transparent 60%);
+  filter: blur(10px);
   pointer-events: none;
   z-index: 0;
+  animation: drift 28s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  0%   { transform: translate3d(-2%, -1%, 0) scale(1); }
+  50%  { transform: translate3d(2%, 2%, 0) scale(1.07); }
+  100% { transform: translate3d(-1%, 1%, 0) scale(1.02); }
+}
+
+/* Fine film grain over the whole page, so the flat dark never looks plasticky. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Reading progress, injected by main.js. */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 40;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--accent-deep), var(--accent), var(--accent-lit));
+  box-shadow: 0 0 14px rgba(var(--accent-rgb),0.75);
 }
 
 h1, h2, h3 {
@@ -175,8 +216,14 @@ main {
   letter-spacing: 0.04em;
   color: var(--accent);
   transition: border-color 200ms var(--ease), background 200ms var(--ease);
+  animation: markPulse 5s ease-in-out infinite;
 }
 .brand:hover .brand-mark { border-color: var(--accent); background: var(--accent-dim); }
+
+@keyframes markPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb),0); }
+  50%      { box-shadow: 0 0 20px -2px rgba(var(--accent-rgb),0.45); }
+}
 
 .site-nav ul {
   display: flex;
@@ -204,7 +251,8 @@ main {
   right: 0.3rem;
   bottom: 0.1rem;
   height: 2px;
-  background: var(--accent);
+  background: linear-gradient(90deg, var(--accent), var(--accent-lit));
+  box-shadow: 0 0 10px rgba(var(--accent-rgb),0.6);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 220ms var(--ease);
@@ -263,6 +311,55 @@ h2.eyebrow { margin-bottom: 1.6rem; }
   font-weight: 400;
   color: var(--accent);
 }
+
+/* Gradient only where the browser can actually clip it to the glyphs, so the
+   plain accent colour stays as the fallback rather than transparent text. */
+@supports (-webkit-background-clip: text) or (background-clip: text) {
+  .hero h1 em {
+    background: linear-gradient(102deg,
+      var(--accent) 0%, var(--accent-lit) 28%, var(--accent-deep) 52%,
+      var(--accent-lit) 76%, var(--accent) 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 8s linear infinite;
+  }
+}
+
+@keyframes shimmer {
+  from { background-position: 0 0; }
+  to   { background-position: -220% 0; }
+}
+
+/* Faint dot field behind the hero, faded out with a mask. */
+.hero { position: relative; }
+.hero > * { position: relative; z-index: 1; }
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -2.5rem 0 auto 0;
+  height: 24rem;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(var(--accent-rgb),0.28) 1px, transparent 1px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(65% 80% at 18% 22%, #000, transparent 70%);
+  mask-image: radial-gradient(65% 80% at 18% 22%, #000, transparent 70%);
+}
+
+/* Staggered entrance for the landing page. Fill mode is backwards, so the
+   finished state is the normal one and nothing depends on the animation. */
+.hero > * { animation: rise 900ms var(--ease) backwards; }
+.hero > :nth-child(1) { animation-delay: 60ms; }
+.hero > :nth-child(2) { animation-delay: 160ms; }
+.hero > :nth-child(3) { animation-delay: 260ms; }
+.hero > :nth-child(4) { animation-delay: 360ms; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
+}
 .hero .role {
   margin-top: 1.5rem;
   font-size: var(--step-1);
@@ -284,7 +381,7 @@ h2.eyebrow { margin-bottom: 1.6rem; }
   content: "";
   flex: 1;
   height: 1px;
-  background: var(--line);
+  background: linear-gradient(90deg, var(--accent), rgba(var(--accent-rgb),0.05) 45%, transparent);
   transform: translateY(-0.3em);
 }
 .section-note {
@@ -316,22 +413,48 @@ h2.eyebrow { margin-bottom: 1.6rem; }
   overflow: hidden;
   transition: border-color 220ms var(--ease), transform 220ms var(--ease), background 220ms var(--ease);
 }
+/* Top edge light, which sweeps along once the card is hovered. */
 .card::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
+  z-index: 2;
   height: 2px;
-  background: var(--accent);
+  background: linear-gradient(90deg, var(--accent-deep), var(--accent-lit), var(--accent-deep));
+  background-size: 220% 100%;
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 320ms var(--ease);
 }
+.card:hover::before, .card:focus-visible::before {
+  animation: sweep 1.6s linear infinite;
+}
+
+@keyframes sweep {
+  from { background-position: 0 0; }
+  to   { background-position: -220% 0; }
+}
+/* Cursor-tracked spotlight. main.js writes --mx and --my on pointer move. */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(16rem 16rem at var(--mx, 50%) var(--my, 0%), rgba(var(--accent-rgb),0.26), transparent 68%);
+  opacity: 0;
+  transition: opacity 320ms var(--ease);
+}
+.card > * { position: relative; z-index: 1; }
+
 .card:hover, .card:focus-visible {
-  border-color: var(--line-strong);
+  border-color: rgba(var(--accent-rgb),0.55);
   background: linear-gradient(180deg, var(--ink-high), var(--ink-raised));
-  transform: translateY(-3px);
+  transform: translateY(-5px);
+  box-shadow: 0 22px 48px -20px rgba(var(--accent-rgb),0.7);
 }
 .card:hover::before, .card:focus-visible::before { transform: scaleX(1); }
+.card:hover::after, .card:focus-visible::after { opacity: 1; }
 
 .card-num {
   font-family: var(--font-mono);
@@ -368,9 +491,15 @@ h2.eyebrow { margin-bottom: 1.6rem; }
   display: grid;
   grid-template-columns: minmax(9rem, 15rem) 1fr;
   gap: 0.4rem 2rem;
-  padding: 1.1rem 0;
+  padding: 1.1rem 0.9rem;
+  margin-inline: -0.9rem;
   border-bottom: 1px solid var(--line);
+  border-radius: 8px;
+  transition: background 220ms var(--ease);
 }
+.facts > div:hover { background: rgba(var(--accent-rgb),0.045); }
+.facts > div:hover dt { color: var(--accent); }
+.facts dt { transition: color 220ms var(--ease); }
 .facts dt {
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -419,6 +548,14 @@ h2.eyebrow { margin-bottom: 1.6rem; }
   font-size: 0.85rem;
   font-family: var(--font-mono);
   letter-spacing: 0.01em;
+  transition: border-color 200ms var(--ease), color 200ms var(--ease),
+              background 200ms var(--ease), transform 200ms var(--ease);
+}
+.chips li:hover {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent-lit);
+  transform: translateY(-2px);
 }
 
 /* Pull quote, used for the phishing anecdote */
@@ -437,14 +574,15 @@ h2.eyebrow { margin-bottom: 1.6rem; }
   max-width: 26ch;
 }
 
-/* Placeholder — deliberately loud so it is impossible to ship by accident. */
+/* Placeholder — deliberately loud so it is impossible to ship by accident.
+   Nothing uses these two classes right now. Kept for when you add a gap back. */
 .placeholder {
   display: block;
   max-width: var(--measure);
   margin: 0 0 var(--space-m);
   padding: 1.1rem 1.2rem 1.2rem;
-  background: rgba(255, 176, 59, 0.05);
-  border: 1px dashed rgba(255, 176, 59, 0.45);
+  background: rgba(var(--accent-rgb),0.05);
+  border: 1px dashed rgba(var(--accent-rgb),0.45);
   border-radius: 10px;
   font-family: var(--font-mono);
   font-size: 0.85rem;
@@ -461,6 +599,18 @@ h2.eyebrow { margin-bottom: 1.6rem; }
   color: var(--accent);
 }
 .facts dd .placeholder { margin-bottom: 0; }
+
+/* Same idea, but for a gap sitting mid-sentence. */
+.placeholder-inline {
+  padding: 0.1em 0.45em;
+  background: rgba(var(--accent-rgb),0.07);
+  border: 1px dashed rgba(var(--accent-rgb),0.45);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  color: #f3d9ac;
+  white-space: normal;
+}
 
 /* ---------- 7. Footer ---------- */
 .site-footer {
@@ -497,12 +647,14 @@ h2.eyebrow { margin-bottom: 1.6rem; }
 /* ---------- 8. Motion ---------- */
 .js [data-reveal] {
   opacity: 0;
-  transform: translateY(14px);
+  transform: translateY(18px);
+  filter: blur(6px);
 }
 .js [data-reveal].is-in {
   opacity: 1;
   transform: none;
-  transition: opacity 620ms var(--ease), transform 620ms var(--ease);
+  filter: none;
+  transition: opacity 680ms var(--ease), transform 680ms var(--ease), filter 680ms var(--ease);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -511,7 +663,13 @@ h2.eyebrow { margin-bottom: 1.6rem; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .js [data-reveal] { opacity: 1; transform: none; }
+  .js [data-reveal] { opacity: 1; transform: none; filter: none; }
+  body::before,
+  .brand-mark,
+  .hero h1 em,
+  .card:hover::before,
+  .card:focus-visible::before { animation: none; }
+  .card::after { display: none; }
 }
 
 /* ---------- 9. Responsive ---------- */
